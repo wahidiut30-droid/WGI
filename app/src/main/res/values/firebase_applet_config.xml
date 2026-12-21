@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-dayledge-b3456053-6e7b-4a24-a05c-256b00612e41</string>
+    <string name="recaptcha_site_key" translatable="false">6LfFZk0uAAAAAIuSxOblbOtEXyBx0qcYS5lOOECp</string>
+</resources>

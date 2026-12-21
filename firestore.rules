@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidExpenseCategory(category) {
+      return category in [
+        'Food',
+        'Groceries',
+        'Transport',
+        'Shopping',
+        'Bills',
+        'Health',
+        'Entertainment',
+        'Travel',
+        'Tech',
+        'Other'
+      ];
+    }
+
+    function isValidTaskItem(data, userId) {
+      return data.userId == userId &&
+        data.userId is string &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 600)) &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+        data.status in ['OPEN', 'DONE'] &&
+        data.dueAtMillis is int && data.dueAtMillis >= 0 && data.dueAtMillis <= 4102444800000 &&
+        data.reminderMinutesBefore is int && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 10080 &&
+        data.reminderEnabled is bool &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExpenseItem(data, userId) {
+      return data.userId == userId &&
+        data.userId is string &&
+        data.merchant is string && data.merchant.size() >= 1 && data.merchant.size() <= 100 &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+        data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6 &&
+        isValidExpenseCategory(data.category) &&
+        data.paymentMethod in ['CARD', 'ONLINE', 'CASH', 'BANK_TRANSFER', 'WALLET'] &&
+        data.source in ['MANUAL', 'RECEIPT_SCAN', 'AUTO_NOTIFICATION'] &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500)) &&
+        data.spentAtMillis is int && data.spentAtMillis > 0 && data.spentAtMillis <= 4102444800000 &&
+        (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+        (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 180)) &&
+        (!('receiptSummary' in data) || data.receiptSummary == null || (data.receiptSummary is string && data.receiptSummary.size() <= 500)) &&
+        (!('cardLast4' in data) || data.cardLast4 == null || (data.cardLast4 is string && data.cardLast4.size() <= 8)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBudgetLimit(data, userId) {
+      return data.userId == userId &&
+        data.userId is string &&
+        isValidExpenseCategory(data.category) &&
+        data.monthlyLimit is number && data.monthlyLimit > 0 && data.monthlyLimit <= 1000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow create: if isOwner(userId) &&
+        isValidId(taskId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'priority', 'status', 'dueAtMillis',
+          'reminderMinutesBefore', 'reminderEnabled', 'category', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'notes', 'priority', 'status', 'dueAtMillis',
+          'reminderMinutesBefore', 'reminderEnabled', 'category', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTaskItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(taskId) &&
+        isValidTaskItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'notes', 'priority', 'status', 'dueAtMillis',
+          'reminderMinutesBefore', 'reminderEnabled', 'category', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    match /users/{userId}/expenses/{expenseId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(expenseId);
+      allow create: if isOwner(userId) &&
+        isValidId(expenseId) &&
+        incoming().keys().hasAll([
+          'userId', 'merchant', 'amount', 'currency', 'category',
+          'paymentMethod', 'source', 'spentAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'merchant', 'amount', 'currency', 'category',
+          'paymentMethod', 'source', 'notes', 'spentAtMillis',
+          'latitude', 'longitude', 'locationName', 'receiptSummary',
+          'cardLast4', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidExpenseItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(expenseId) &&
+        isValidExpenseItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'merchant', 'amount', 'currency', 'category', 'paymentMethod',
+          'source', 'notes', 'spentAtMillis', 'latitude', 'longitude',
+          'locationName', 'receiptSummary', 'cardLast4', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(expenseId);
+    }
+
+    match /users/{userId}/budgets/{budgetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(budgetId);
+      allow create: if isOwner(userId) &&
+        isValidId(budgetId) &&
+        incoming().keys().hasAll(['userId', 'category', 'monthlyLimit', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'category', 'monthlyLimit', 'createdAt', 'updatedAt']) &&
+        isValidBudgetLimit(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(budgetId) &&
+        isValidBudgetLimit(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'monthlyLimit', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(budgetId);
+    }
+  }
+}

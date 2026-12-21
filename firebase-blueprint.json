@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "A user-owned daily task with optional urgent deadline and local reminder configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short task title (1 to 140 chars)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional task details (0 to 600 chars)."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"],
+          "description": "Task urgency level."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "DONE"],
+          "description": "Completion state."
+        },
+        "dueAtMillis": {
+          "type": "integer",
+          "description": "Due timestamp in epoch milliseconds, or 0 if unscheduled."
+        },
+        "reminderMinutesBefore": {
+          "type": "integer",
+          "description": "Lead time in minutes before deadline for local push reminder."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether push notification reminder is enabled."
+        },
+        "category": {
+          "type": "string",
+          "description": "Task category label (1 to 40 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "priority",
+        "status",
+        "dueAtMillis",
+        "reminderMinutesBefore",
+        "reminderEnabled",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseItem": {
+      "title": "ExpenseItem",
+      "description": "A user-owned expense logged manually, via Gemini receipt scan, or from online/card payment notifications.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "merchant": {
+          "type": "string",
+          "description": "Merchant or payee name (1 to 100 chars)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive expense amount up to 1,000,000."
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO currency code (3 to 6 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Food",
+            "Groceries",
+            "Transport",
+            "Shopping",
+            "Bills",
+            "Health",
+            "Entertainment",
+            "Travel",
+            "Tech",
+            "Other"
+          ],
+          "description": "Spending category for analytics."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CARD", "ONLINE", "CASH", "BANK_TRANSFER", "WALLET"],
+          "description": "Payment channel used for the transaction."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["MANUAL", "RECEIPT_SCAN", "AUTO_NOTIFICATION"],
+          "description": "How this expense record was captured."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional note (0 to 500 chars)."
+        },
+        "spentAtMillis": {
+          "type": "integer",
+          "description": "Transaction timestamp in epoch milliseconds."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional purchase latitude (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional purchase longitude (-180 to 180)."
+        },
+        "locationName": {
+          "type": "string",
+          "description": "Optional human-readable purchase address or place name."
+        },
+        "receiptSummary": {
+          "type": "string",
+          "description": "Optional AI-extracted receipt line items summary."
+        },
+        "cardLast4": {
+          "type": "string",
+          "description": "Optional masked last 4 digits of payment card."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "merchant",
+        "amount",
+        "currency",
+        "category",
+        "paymentMethod",
+        "source",
+        "spentAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BudgetLimit": {
+      "title": "BudgetLimit",
+      "description": "Monthly category spending budget configured by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Food",
+            "Groceries",
+            "Transport",
+            "Shopping",
+            "Bills",
+            "Health",
+            "Entertainment",
+            "Travel",
+            "Tech",
+            "Other"
+          ],
+          "description": "Spending category."
+        },
+        "monthlyLimit": {
+          "type": "number",
+          "description": "Monthly budget cap (> 0 and <= 1,000,000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "monthlyLimit",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Per-user daily tasks and deadline reminders."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseItem" },
+      "description": "Per-user expense records with optional coordinates and receipt summary."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetLimit" },
+      "description": "Per-user monthly budget caps by expense category."
+    }
+  }
+}

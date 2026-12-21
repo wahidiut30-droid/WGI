@@ -1,0 +1,6 @@
+{
+  "name": "DayLedger",
+  "description": "Daily task manager with urgent deadline notifications, expense tracker with online/card detection, AI receipt scanning, category analytics, interactive purchase map, dark mode, and CSV/PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

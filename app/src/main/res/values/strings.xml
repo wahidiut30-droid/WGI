@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">DayLedger</string>
+    <string name="notification_listener_label">DayLedger Payment Detector</string>
+    <string name="channel_deadlines_name">Task Deadlines &amp; Urgent Reminders</string>
+    <string name="channel_deadlines_desc">Push alerts and reminders for upcoming and urgent daily tasks.</string>
+    <string name="channel_payments_name">Detected Card &amp; Online Payments</string>
+    <string name="channel_payments_desc">Instant alerts when a payment notification is parsed into an expense draft.</string>
+    <string name="auth_tagline">Daily focus &amp; financial clarity in one calm ledger.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="action_add_task">New Task</string>
+    <string name="action_add_expense">Add Expense</string>
+    <string name="action_scan_receipt">Scan Receipt</string>
+    <string name="action_export_csv">Export CSV</string>
+    <string name="action_export_pdf">Export PDF</string>
+    <string name="action_mark_done">Mark Done</string>
+    <string name="action_snooze_15m">Snooze 15m</string>
+</resources>
